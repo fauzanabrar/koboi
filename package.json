@@ -1,0 +1,10 @@
+{
+  "name": "duel-cepat-1v1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run server/index.js",
+    "dev": "bun --watch server/index.js"
+  }
+}
