@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Panduan Bermain — DUEL CEPAT 1v1</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Rye&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/main.css" />
+
+  <style>
+    html, body {
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      height: auto !important;
+      min-height: 100%;
+      touch-action: pan-y !important;
+      background: linear-gradient(180deg, #3b132a 0%, #9a3412 45%, #d97706 100%);
+    }
+
+    #practice-arena,
+    #practice-holster-btn {
+      touch-action: none !important;
+    }
+
+    @keyframes bulletLeftToMid {
+      0% { left: 10%; opacity: 1; transform: translateY(-50%) scale(1); }
+      100% { left: 48%; opacity: 1; transform: translateY(-50%) scale(1.15); }
+    }
+    @keyframes bulletRightToMid {
+      0% { right: 10%; opacity: 1; transform: translateY(-50%) scale(1); }
+      100% { right: 48%; opacity: 1; transform: translateY(-50%) scale(1.15); }
+    }
+    @keyframes bulletLeftToRight {
+      0% { left: 10%; opacity: 1; }
+      100% { left: 84%; opacity: 1; }
+    }
+    @keyframes bulletRightToLeft {
+      0% { right: 10%; opacity: 1; }
+      100% { right: 84%; opacity: 1; }
+    }
+    @keyframes dizzyWobble {
+      0%, 100% { transform: rotate(-5deg); }
+      50% { transform: rotate(5deg); }
+    }
+    .anim-dizzy {
+      animation: dizzyWobble 0.45s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-amber-50 pb-10">
+  <!-- Floating Practice Crosshair -->
+  <div id="practice-crosshair" class="hidden fixed pointer-events-none z-50 -ml-8 -mt-8 w-16 h-16">
+    <svg viewBox="0 0 80 80" class="w-full h-full drop-shadow-[0_0_8px_rgba(0,0,0,0.9)]">
+      <circle id="practice-ring" cx="40" cy="40" r="24" fill="none" stroke="#facc15" stroke-width="3.5" stroke-dasharray="10 6" />
+      <circle cx="40" cy="40" r="4" fill="#ef4444" stroke="#fff" stroke-width="1.5" />
+      <line x1="40" y1="6" x2="40" y2="20" stroke="#facc15" stroke-width="3" stroke-linecap="round" />
+      <line x1="40" y1="60" x2="40" y2="74" stroke="#facc15" stroke-width="3" stroke-linecap="round" />
+      <line x1="6" y1="40" x2="20" y2="40" stroke="#facc15" stroke-width="3" stroke-linecap="round" />
+      <line x1="60" y1="40" x2="74" y2="40" stroke="#facc15" stroke-width="3" stroke-linecap="round" />
+    </svg>
+    <div id="practice-ring-label" class="absolute left-1/2 -translate-x-1/2 -top-6 whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-black/90 text-amber-200 border border-amber-400">
+      GESER KE LAWAN!
+    </div>
+  </div>
+
+  <div class="max-w-2xl mx-auto px-4 pt-4 sm:pt-6 flex flex-col gap-5">
+
+    <!-- Top Navigation Bar -->
+    <div class="flex items-center justify-between gap-2">
+      <a href="./index.html" class="btn-secondary px-4 py-2.5 rounded-2xl text-xs sm:text-sm inline-flex items-center gap-1.5">
+        <span>←</span> Kembali Main
+      </a>
+      <button id="btn-guide-mute" class="btn-mute-toggle px-3.5 py-2.5 rounded-2xl bg-black/50 border border-amber-500/40 text-amber-200 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+        <span class="mute-icon">🔊</span> <span>Suara</span>
+      </button>
+    </div>
+
+    <!-- Concise Tutorial Title -->
+    <header class="text-center">
+      <h1 class="font-western text-3xl sm:text-4xl text-amber-100 leading-tight" style="text-shadow: 0 4px 0 #78350f;">
+        TUTORIAL
+      </h1>
+    </header>
+
+    <!-- 4 Step Tabs -->
+    <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2" aria-label="Langkah Panduan">
+      <button data-tab="0" class="guide-tab btn-western py-2.5 px-2 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+        <span>🎯</span> 1. Tarik Pistol
+      </button>
+      <button data-tab="1" class="guide-tab btn-secondary py-2.5 px-2 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+        <span>🧍</span> 2. Sasaran
+      </button>
+      <button data-tab="2" class="guide-tab btn-secondary py-2.5 px-2 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+        <span>⚡</span> 3. Peluru
+      </button>
+      <button data-tab="3" class="guide-tab btn-secondary py-2.5 px-2 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+        <span>🛡️</span> 4. Baju Besi
+      </button>
+    </nav>
+
+    <!-- ==================== STEP 1: INTERACTIVE HOLSTER-TO-AIM PRACTICE ==================== -->
+    <section data-panel="0" class="guide-panel panel-wood rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl">🎯</span>
+        <h2 class="font-western text-lg sm:text-xl text-amber-300">LANGKAH 1: TARIK PISTOL</h2>
+      </div>
+
+      <!-- Mini Holster-to-Aim Practice Arena -->
+      <div id="practice-arena" class="bg-stone-950/85 rounded-3xl p-4 border-2 border-amber-500/40 flex flex-col items-center gap-3 text-center select-none">
+        <!-- Target Cowboy to Aim At -->
+        <div id="practice-target" class="w-44 py-3 px-4 rounded-3xl border-2 border-dashed border-red-400/70 bg-red-950/35 flex flex-col items-center gap-1 transition-all duration-150">
+          <div id="practice-target-emoji" class="text-5xl transition-transform">💀</div>
+          <div id="practice-target-label" class="text-xs font-extrabold tracking-wider text-red-200">
+            🎯 SASARAN LAWAN
+          </div>
+          <div id="practice-target-hint" class="text-[10px] text-amber-200/80">Geser ke sini saat TEMBAK!</div>
+        </div>
+
+        <div id="practice-banner" class="font-western text-xl sm:text-2xl text-amber-300">
+          SIAP LATIHAN!
+        </div>
+        <p id="practice-sub" class="text-xs sm:text-sm text-amber-100/90 min-h-[20px]">
+          Tahan tombol di bawah.
+        </p>
+
+        <button id="practice-holster-btn" type="button"
+          class="w-full max-w-xs h-20 rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-amber-800 to-amber-950 text-amber-100 font-western text-base sm:text-lg shadow-xl flex items-center justify-center gap-3 transition select-none cursor-pointer">
+          <span class="text-3xl">🔫</span>
+          <span id="practice-btn-text">TAHAN SARUNG PISTOL</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: INTERACTIVE COWBOY BODY TARGETS ==================== -->
+    <section data-panel="1" class="guide-panel hidden panel-wood rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl">🧍</span>
+        <h2 class="font-western text-lg sm:text-xl text-amber-300">LANGKAH 2: SASARAN TUBUH</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+        <!-- Interactive Low-Poly Cowboy Figure -->
+        <div id="body-cowboy-stage" class="bg-stone-950/75 rounded-3xl p-4 border border-amber-500/30 flex flex-col items-center justify-center gap-1.5 select-none">
+          <!-- Hat / Head -->
+          <button data-part="head" type="button" class="body-part-btn group flex flex-col items-center focus:outline-none">
+            <span class="text-2xl -mb-2">🤠</span>
+            <span class="w-20 h-14 rounded-2xl bg-amber-300/20 border-2 border-amber-400 group-hover:bg-red-500/35 group-hover:border-red-400 flex flex-col items-center justify-center transition">
+              <span class="text-xs font-extrabold text-amber-200">KEPALA</span>
+              <span class="text-[10px] font-bold text-red-300">-70 HP</span>
+            </span>
+          </button>
+
+          <!-- Middle Row: Left Arm + Chest + Shooting Arm & Hand -->
+          <div class="flex items-center gap-1.5">
+            <button data-part="leftarm" type="button" class="body-part-btn w-16 min-h-[88px] py-2 px-1 rounded-2xl bg-sky-500/20 border-2 border-sky-400/70 hover:bg-sky-500/40 flex flex-col items-center justify-center transition text-center">
+              <span class="text-base">💪</span>
+              <span class="text-[10px] font-extrabold text-sky-200 leading-tight">LENGAN KIRI</span>
+              <span class="text-[9px] font-bold text-sky-300">(Ikut Dada)</span>
+            </button>
+
+            <button data-part="torso" type="button" class="body-part-btn w-24 h-24 rounded-2xl bg-blue-500/25 border-2 border-blue-400 hover:bg-blue-500/45 flex flex-col items-center justify-center transition">
+              <span class="text-xl">🛡️</span>
+              <span class="text-xs font-extrabold text-blue-200">DADA</span>
+              <span class="text-[10px] font-bold text-amber-200">-35 HP</span>
+            </button>
+
+            <button data-part="arm" type="button" class="body-part-btn w-20 min-h-[88px] py-2 px-1 rounded-2xl bg-orange-500/25 border-2 border-orange-400 hover:bg-orange-500/45 flex flex-col items-center justify-center transition text-center">
+              <span class="text-base">🤚🔫</span>
+              <span class="text-[10px] font-extrabold text-orange-200 leading-tight">LENGAN &amp; TANGAN KANAN</span>
+              <span class="text-[10px] font-bold text-orange-300">-20 HP</span>
+            </button>
+          </div>
+
+          <!-- Legs -->
+          <button data-part="legs" type="button" class="body-part-btn w-32 h-16 rounded-2xl bg-pink-500/20 border-2 border-pink-400 hover:bg-pink-500/40 flex flex-col items-center justify-center transition">
+            <span class="text-lg">🦵</span>
+            <span class="text-xs font-extrabold text-pink-200">KAKI / LUTUT (-25 HP)</span>
+          </button>
+        </div>
+
+        <!-- Feedback Card -->
+        <div id="body-feedback-card" class="bg-stone-900/90 rounded-3xl p-4 border-2 border-amber-400/50 flex flex-col items-center text-center gap-2 min-h-[210px] justify-center">
+          <div id="body-fb-emoji" class="text-5xl">👆</div>
+          <div id="body-fb-title" class="font-western text-xl text-amber-300">SENTUH BAGIAN TUBUH!</div>
+          <p id="body-fb-desc" class="text-xs sm:text-sm text-amber-100/90 leading-relaxed"></p>
+          <span id="body-fb-badge" class="hidden px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-200 border border-amber-400/50">
+            Efek
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: INTERACTIVE 3-OUTCOME BULLET SYSTEM ==================== -->
+    <section data-panel="2" class="guide-panel hidden panel-wood rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl">⚡</span>
+        <h2 class="font-western text-lg sm:text-xl text-amber-300">LANGKAH 3: 3 CARA PELURU</h2>
+      </div>
+
+      <!-- Delay & Rule Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+        <div class="bg-stone-900/90 rounded-2xl p-3 border border-yellow-400/50">
+          <div class="font-extrabold text-yellow-300 mb-1">1️⃣ ⚡ Tabrakan</div>
+          <p class="text-[11px] text-amber-100/85 leading-snug">
+            Selisih waktu <b>≤ 190 ms</b> &amp; arah tembak <b>segaris</b> (jarak ≤ 0.24m, atau 0.38m dg Peluru Berat). Peluru hancur di tengah!
+          </p>
+        </div>
+        <div class="bg-stone-900/90 rounded-2xl p-3 border border-amber-400/50">
+          <div class="font-extrabold text-amber-300 mb-1">2️⃣ 🎬 Bergantian</div>
+          <p class="text-[11px] text-amber-100/85 leading-snug">
+            Selisih waktu <b>≤ 190 ms</b> tapi arah tembak <b>beda</b>. Peluru tercepat kena dulu (1/2), lalu peluru kedua tetap menyusul (2/2)!
+          </p>
+        </div>
+        <div class="bg-stone-900/90 rounded-2xl p-3 border border-red-400/50">
+          <div class="font-extrabold text-red-300 mb-1">3️⃣ 🔥 Satu Arah</div>
+          <p class="text-[11px] text-amber-100/85 leading-snug">
+            Selisih waktu <b>&gt; 190 ms</b> (atau lawan macet/False Start). Hanya si tercepat yang menembak! Yang lambat <b>tidak menembak</b>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Visual Duel Track -->
+      <div class="relative bg-stone-950/85 rounded-3xl border-2 border-amber-500/40 h-32 px-4 flex items-center justify-between overflow-hidden">
+        <div class="text-center z-10">
+          <div class="text-4xl">🤠</div>
+          <div class="text-[10px] font-extrabold text-amber-300">KAMU</div>
+        </div>
+
+        <div id="clash-mid-spark" class="hidden z-20 text-center animate-pop">
+          <div class="text-4xl">💥</div>
+          <div class="text-[11px] font-extrabold text-yellow-300 bg-black/80 px-2 py-0.5 rounded-full">CLASH!</div>
+        </div>
+
+        <div id="clash-bullet-p" class="hidden absolute top-1/2 -translate-y-1/2 text-2xl z-10">🟡💨</div>
+        <div id="clash-bullet-e" class="hidden absolute top-1/2 -translate-y-1/2 text-2xl z-10">💨🔴</div>
+
+        <div class="text-center z-10">
+          <div class="text-4xl">💀</div>
+          <div class="text-[10px] font-extrabold text-red-300">LAWAN</div>
+        </div>
+      </div>
+
+      <p id="clash-demo-caption" class="text-center text-xs sm:text-sm font-bold text-amber-100 bg-black/40 rounded-2xl p-3 border border-amber-500/30">
+        Pilih simulasi di bawah:
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button id="btn-demo-clash" type="button" class="btn-western py-3 px-3 rounded-2xl text-xs">
+          💥 1. Tabrakan (≤190ms)
+        </button>
+        <button id="btn-demo-seq" type="button" class="btn-secondary py-3 px-3 rounded-2xl text-xs">
+          🎬 2. Bergantian (≤190ms)
+        </button>
+        <button id="btn-demo-single" type="button" class="btn-secondary py-3 px-3 rounded-2xl text-xs border-red-400/60">
+          🔥 3. Satu Arah (&gt;190ms)
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: INTERACTIVE ITEM EXPLORER ==================== -->
+    <section data-panel="3" class="guide-panel hidden panel-wood rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl">🛡️</span>
+        <h2 class="font-western text-lg sm:text-xl text-amber-300">LANGKAH 4: BAJU BESI (PILIH 2)</h2>
+      </div>
+
+      <div id="guide-items-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <!-- Populated by guidePage.js -->
+      </div>
+
+      <div id="guide-item-showcase" class="bg-stone-950/80 rounded-3xl p-4 border-2 border-amber-400/50 flex items-center gap-4">
+        <div id="item-show-icon" class="text-5xl">🪖</div>
+        <div>
+          <div id="item-show-name" class="font-western text-lg text-amber-300">Helm Baja</div>
+          <p id="item-show-desc" class="text-xs sm:text-sm text-amber-100/90 mt-0.5">
+            Melindungi kepala 1 kali supaya tidak pusing!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step Next / Play CTA -->
+    <div class="flex items-center justify-between gap-3">
+      <button id="btn-guide-prev" type="button" class="btn-secondary px-4 py-3 rounded-2xl text-xs sm:text-sm hidden">
+        ← Sebelumnya
+      </button>
+      <button id="btn-guide-next" type="button" class="btn-secondary px-5 py-3 rounded-2xl text-xs sm:text-sm ml-auto">
+        Lanjut →
+      </button>
+    </div>
+
+    <a href="./index.html" class="btn-western w-full py-4 rounded-3xl text-center text-base sm:text-lg tracking-wide block">
+      🤠 AYO DUEL!
+    </a>
+  </div>
+
+  <script type="module" src="./src/ui/guidePage.js"></script>
+</body>
+</html>

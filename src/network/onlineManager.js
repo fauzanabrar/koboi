@@ -221,10 +221,13 @@ function enterLoadoutScreenForRoom(roomCode) {
   game.phase = 'loadout';
   game.selectedLoadout = [];
   camState.mode = 'loadout';
+  camState.orbitAngle = Math.PI - 0.45;
+  camState.orbitPitch = 0.22;
   showScreen('screen-loadout');
-  document.getElementById('loadout-online-hint').textContent =
-    `Room ${roomCode}: Pilih 2 item lalu tekan SIAP DUEL!`;
-  renderLoadoutUI();
+  const hintEl = document.getElementById('loadout-online-hint');
+  hintEl.classList.remove('hidden');
+  hintEl.textContent = `Room ${roomCode}: Pilih 2 item lalu tekan SIAP DUEL!`;
+  renderLoadoutUI(true);
 }
 
 function handleServerMessage(msg) {
@@ -417,7 +420,9 @@ export function joinOnlineRoom(codeInput) {
 
 export function uploadOnlineLoadout() {
   if (!onlineState.roomCode) return;
-  document.getElementById('loadout-online-hint').textContent = '⏳ Menunggu lawan selesai memilih item...';
+  const hintEl = document.getElementById('loadout-online-hint');
+  hintEl.classList.remove('hidden');
+  hintEl.textContent = '⏳ Menunggu lawan selesai memilih item...';
   document.getElementById('btn-confirm-loadout').disabled = true;
   sendPacket('submit_loadout', { loadout: game.selectedLoadout });
 }

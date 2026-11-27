@@ -78,14 +78,36 @@ export function updateCamera(dt, elapsed) {
     );
     camState.targetLook.set(0, 1.35, 0);
   } else if (camState.mode === 'loadout') {
-    if (!camState.dragging) camState.orbitAngle += dt * 0.35;
-    const dist = isPortrait ? 4.3 : 3.7;
-    camState.targetPos.set(
-      Math.sin(camState.orbitAngle) * dist,
-      1.75 + Math.sin(camState.orbitPitch) * 1.1,
-      PLAYER_Z + Math.cos(camState.orbitAngle) * dist
-    );
-    camState.targetLook.set(0, 1.32, PLAYER_Z);
+    const isBottomDock = window.innerWidth < 640;
+
+    if (isBottomDock) {
+      // Push cowboy into the upper half of portrait screen so boots-to-hat stay clear above the bottom tray
+      const dist = 5.15;
+      camState.targetPos.set(
+        Math.sin(camState.orbitAngle) * dist,
+        1.55 + Math.sin(camState.orbitPitch) * 0.75,
+        PLAYER_Z + Math.cos(camState.orbitAngle) * dist
+      );
+      camState.targetLook.set(0, 0.08, PLAYER_Z);
+    } else {
+      // Shift camera rightward proportionally to aspect ratio so cowboy stands cleanly left of right-side dock
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      const dist = aspect < 1 ? 4.95 : 4.55;
+      const camX = Math.sin(camState.orbitAngle) * dist;
+      const camZ = PLAYER_Z + Math.cos(camState.orbitAngle) * dist;
+      const forwardX = -Math.sin(camState.orbitAngle);
+      const forwardZ = -Math.cos(camState.orbitAngle);
+      const rightX = -forwardZ;
+      const rightZ = forwardX;
+      const sideOffset = THREE.MathUtils.clamp(aspect * 0.74, 0.68, 1.30);
+
+      camState.targetPos.set(
+        camX + rightX * sideOffset,
+        1.62 + Math.sin(camState.orbitPitch) * 0.85,
+        camZ + rightZ * sideOffset
+      );
+      camState.targetLook.set(rightX * sideOffset, 0.96, PLAYER_Z + rightZ * sideOffset);
+    }
   } else if (camState.mode === 'duel') {
     const swayX = Math.sin(elapsed * 0.8) * 0.04;
     const swayY = Math.cos(elapsed * 1.1) * 0.025;

@@ -6,6 +6,7 @@ WORKDIR /app
 # Copy application files
 COPY package.json ./
 COPY index.html ./
+COPY guide.html ./
 COPY styles ./styles
 COPY src ./src
 COPY server ./server

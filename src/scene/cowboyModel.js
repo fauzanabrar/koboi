@@ -185,6 +185,19 @@ export function createLowPolyCowboy(cfg) {
   vestGroup.visible = false;
   torsoPivot.add(vestGroup);
 
+  // Preview-only heavy ammo bandolier (shown only on player during Loadout)
+  const heavyAmmoGroup = new THREE.Group();
+  const redSlugMat = flatMat(0xef4444, { roughness: 0.35, metalness: 0.4, emissive: 0x7f1d1d, emissiveIntensity: 0.35 });
+  for (let i = -2; i <= 2; i++) {
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.045, 0.19, 6), goldTrimMat);
+    shell.position.set(i * 0.13, 0.18, 0.28);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.09, 6), redSlugMat);
+    tip.position.set(i * 0.13, 0.31, 0.28);
+    heavyAmmoGroup.add(shell, tip);
+  }
+  heavyAmmoGroup.visible = false;
+  torsoPivot.add(heavyAmmoGroup);
+
   const torsoHitbox = addHitbox(torsoPivot, 'torso', [0.94, 1.00, 0.62], [0, 0.46, 0]);
 
   // 4. Head, cowboy hat & steel helmet
@@ -238,11 +251,15 @@ export function createLowPolyCowboy(cfg) {
   torsoPivot.add(rightShoulder);
 
   const gauntletGroup = new THREE.Group();
-  const gBrace = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.28), steelMat);
-  gBrace.position.y = -0.18;
-  const gRim = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.08, 0.31), goldTrimMat);
-  gRim.position.y = -0.05;
-  gauntletGroup.add(gBrace, gRim);
+  const gBrace = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.34, 0.29), steelMat);
+  gBrace.position.y = -0.17;
+  const gRim = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.32), goldTrimMat);
+  gRim.position.y = -0.04;
+  const gFist = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.21, 0.24), darkSteelMat);
+  gFist.position.y = -0.33;
+  const gKnuckle = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 0.26), goldTrimMat);
+  gKnuckle.position.y = -0.36;
+  gauntletGroup.add(gBrace, gRim, gFist, gKnuckle);
   gauntletGroup.visible = false;
   rightElbow.add(gauntletGroup);
 
@@ -284,7 +301,8 @@ export function createLowPolyCowboy(cfg) {
       helmet: helmetGroup,
       vest: vestGroup,
       gauntlet: gauntletGroup,
-      kneepads: kneePadsGroup
+      kneepads: kneePadsGroup,
+      heavyslug: heavyAmmoGroup
     },
     torsoHitbox,
     hitboxes,
@@ -305,17 +323,21 @@ export function createLowPolyCowboy(cfg) {
 }
 
 /** Toggles 3D armor meshes, angled stance hitbox, and kneeling state from combatant data. */
-export function applyCharacterVisualLoadout(charObj, stateObj) {
+export function applyCharacterVisualLoadout(charObj, stateObj, isLoadoutPreview = false) {
   const hasHelmet = stateObj.armor.helmet > 0;
   const hasVest = stateObj.armor.vest > 0;
   const hasGauntlet = stateObj.loadout.includes('gauntlet');
   const hasKneePads = stateObj.loadout.includes('kneepads');
+  const hasHeavySlug = stateObj.loadout.includes('heavyslug');
 
   charObj.armorVisuals.helmet.visible = hasHelmet;
   charObj.hatGroup.visible = !hasHelmet;
   charObj.armorVisuals.vest.visible = hasVest;
   charObj.armorVisuals.gauntlet.visible = hasGauntlet;
   charObj.armorVisuals.kneepads.visible = hasKneePads;
+  if (charObj.armorVisuals.heavyslug) {
+    charObj.armorVisuals.heavyslug.visible = isLoadoutPreview && hasHeavySlug;
+  }
 
   charObj.anim.sideways = hasKneePads;
   // -15% narrower chest hitbox when wearing Knee Pads

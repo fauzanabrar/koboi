@@ -103,10 +103,12 @@ export function bindUIEvents() {
     game.phase = 'loadout';
     game.selectedLoadout = [];
     camState.mode = 'loadout';
-    camState.orbitAngle = 0.5;
-    document.getElementById('loadout-online-hint').textContent =
-      'Tips: Lawan bisa melihat armormu saat hitungan 3-2-1!';
-    renderLoadoutUI();
+    camState.orbitAngle = Math.PI - 0.45;
+    camState.orbitPitch = 0.22;
+    const hintEl = document.getElementById('loadout-online-hint');
+    hintEl.classList.add('hidden');
+    hintEl.textContent = '';
+    renderLoadoutUI(true);
     showScreen('screen-loadout');
   }
 
@@ -148,15 +150,6 @@ export function bindUIEvents() {
     }
   });
 
-  // Guide modal
-  document.getElementById('btn-open-guide').addEventListener('click', () => {
-    sfx.unlock();
-    showScreen('screen-guide');
-  });
-  const closeGuide = () => showScreen('screen-menu');
-  document.getElementById('btn-close-guide').addEventListener('click', closeGuide);
-  document.getElementById('btn-guide-ok').addEventListener('click', closeGuide);
-
   // Online lobby modal
   document.getElementById('btn-open-online').addEventListener('click', () => {
     sfx.unlock();
@@ -192,11 +185,7 @@ export function bindUIEvents() {
     sfx.unlock();
     sfx.playTick(580);
     if (game.mode === 'bot') {
-      game.phase = 'loadout';
-      game.selectedLoadout = [];
-      camState.mode = 'loadout';
-      renderLoadoutUI();
-      showScreen('screen-loadout');
+      enterBotLoadout();
     } else {
       await requestOnlineRematch();
     }

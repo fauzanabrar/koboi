@@ -69,10 +69,6 @@
           </h1>
         </div>
 
-        <p class="text-xs sm:text-sm text-amber-100/90 bg-black/45 px-4 py-2 rounded-2xl border border-amber-400/30 max-w-sm">
-          Tahan sarung pistol saat <b>3-2-1</b>, geser bidikan begitu sinyal <b>TEMBAK!</b> muncul. Jika sama cepat, peluru <b>bertabrakan</b> bila segaris atau tampil <b>berurutan (Slow-Mo 1/2 → 2/2)</b> bila beda arah!
-        </p>
-
         <div class="panel-wood w-full rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
           <div class="text-left">
             <label class="text-xs font-extrabold uppercase tracking-wider text-amber-300 block mb-2">⚔️ Mode Solo — Lawan Bot AI</label>
@@ -107,14 +103,10 @@
             </button>
           </div>
 
-          <button id="btn-open-guide" class="text-xs font-bold text-amber-300 hover:text-amber-200 underline underline-offset-4 py-1">
-            📖 Cara Main & Daftar Efek Bagian Tubuh
-          </button>
+          <a href="./guide.html" id="btn-open-guide" class="text-xs font-bold text-amber-300 hover:text-amber-200 underline underline-offset-4 py-1 block">
+            📖 Cara Main Interaktif (Mudah Dipahami!)
+          </a>
         </div>
-      </div>
-
-      <div class="text-[11px] text-amber-200/70 bg-black/35 px-3 py-1 rounded-full">
-        Geser layar untuk memutar kamera 3D 🎥
       </div>
     </div>
 
@@ -189,35 +181,42 @@
     </div>
 
     <!-- 3. LOADOUT / PREPARATION SCREEN -->
-    <div id="screen-loadout" class="pointer-events-auto hidden fixed inset-0 flex flex-col justify-between p-3 sm:p-5">
-      <div class="w-full max-w-2xl mx-auto flex items-center justify-between gap-2">
+    <div id="screen-loadout" class="pointer-events-none hidden fixed inset-0 flex flex-col justify-between p-2.5 sm:p-5">
+      <!-- Top Bar (interactive) -->
+      <div class="pointer-events-auto w-full max-w-5xl mx-auto flex items-center justify-between gap-2">
         <button id="btn-back-menu" class="btn-secondary px-3 py-2 rounded-xl text-xs">← Kembali</button>
         <div class="text-center">
-          <h2 class="font-western text-lg sm:text-2xl text-amber-300 drop-shadow">PERSIAPAN DUEL</h2>
-          <p class="text-[11px] sm:text-xs text-amber-100/90">Pilih <b>2 Item Penguat</b> — Armor terlihat di model 3D!</p>
+          <h2 class="font-western text-base sm:text-2xl text-amber-300 drop-shadow">PERSIAPAN DUEL</h2>
         </div>
-        <div id="loadout-counter" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 font-extrabold text-sm">
-          0 / 2
-        </div>
+        <div class="w-16" aria-hidden="true"></div>
       </div>
 
-      <div class="flex-1 flex items-end justify-center pb-2 pointer-events-none">
-        <span class="text-[11px] px-3 py-1 rounded-full bg-black/50 border border-amber-500/30 text-amber-200">
-          👆 Geser area 3D untuk putar koboi milikmu
-        </span>
-      </div>
-
-      <div class="panel-wood w-full max-w-2xl mx-auto rounded-3xl p-3 sm:p-4 flex flex-col gap-3">
-        <div id="loadout-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[38vh] overflow-y-auto no-scrollbar pr-0.5">
-          <!-- Populated dynamically by src/ui/loadoutUi.js -->
-        </div>
-
-        <div class="flex items-center justify-between gap-3 pt-1">
-          <div id="loadout-online-hint" class="text-xs text-amber-200/90 flex-1">
-            Tips: Lawan bisa melihat armormu saat hitungan 3-2-1!
+      <!-- Middle Open 3D Stage (pointer-events-none so dragging rotates the cowboy!) -->
+      <div class="flex-1 flex flex-col sm:flex-row items-center justify-end w-full max-w-5xl mx-auto pt-2">
+        <!-- Item Picker Dock: Compact bottom tray on Portrait Mobile, Right side dock on >=640px -->
+        <div class="pointer-events-auto panel-wood w-full max-w-md sm:max-w-none sm:w-[340px] md:w-[380px] rounded-3xl p-2.5 sm:p-3.5 flex flex-col gap-1.5 sm:gap-2">
+          <!-- Counter Header -->
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs sm:text-sm font-extrabold text-amber-200">Pilih 2 item</span>
+            <span id="loadout-counter" class="px-2.5 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-300 font-extrabold text-xs sm:text-sm">
+              0 / 2
+            </span>
           </div>
+
+          <!-- 5 Items: 2-col full-name pills across Mobile & Desktop (zero truncation!) -->
+          <div id="loadout-grid" class="grid grid-cols-2 gap-1.5 sm:gap-2">
+            <!-- Populated dynamically by src/ui/loadoutUi.js -->
+          </div>
+
+          <!-- Active / Focused Item Short Effect Strip -->
+          <div id="loadout-active-info" class="rounded-2xl bg-stone-950/80 border border-amber-500/30 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs text-amber-100/90 leading-snug">
+            Ketuk <b>2 item</b> di atas untuk pasang ke koboi 3D!
+          </div>
+
+          <div id="loadout-online-hint" class="hidden text-[11px] text-amber-300/85 text-center sm:text-left"></div>
+
           <button id="btn-confirm-loadout" disabled
-            class="btn-western px-6 py-3 rounded-2xl text-sm sm:text-base disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap">
+            class="btn-western w-full py-2.5 sm:py-3 rounded-2xl text-sm sm:text-base disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap">
             SIAP DUEL! 🔫
           </button>
         </div>
@@ -366,40 +365,6 @@
             🏠 KEMBALI KE MENU UTAMA
           </button>
         </div>
-      </div>
-    </div>
-
-    <!-- 6. GUIDE / HELP MODAL -->
-    <div id="screen-guide" class="pointer-events-auto hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="panel-wood w-full max-w-lg rounded-3xl p-5 max-h-[85vh] overflow-y-auto flex flex-col gap-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-western text-xl text-amber-300">PANDUAN DUEL</h2>
-          <button id="btn-close-guide" class="w-9 h-9 rounded-xl bg-stone-800 border border-amber-500/40 text-amber-200 font-bold">✕</button>
-        </div>
-
-        <div class="text-xs sm:text-sm space-y-2.5 text-amber-100/90 leading-relaxed">
-          <div class="bg-stone-900/80 p-3 rounded-2xl border border-amber-500/30">
-            <p class="font-extrabold text-amber-300 mb-1">🎯 Kontrol Holster-to-Aim</p>
-            <p>Tekan & tahan <b>TAHAN SARUNG PISTOL</b> saat hitungan <b>3-2-1</b>. Melepas sebelum <b>TEMBAK!</b> membuat pistol macet (<i>False Start</i>). Begitu <b>TEMBAK!</b> muncul, geser bidikan ke tubuh lawan lalu lepas untuk cabut cepat dan menembak!</p>
-          </div>
-
-          <div class="bg-stone-900/80 p-3 rounded-2xl border border-amber-500/30">
-            <p class="font-extrabold text-amber-300 mb-1">🎬 Slow-Mo Berurutan (1/2 → 2/2) & Bullet Clash</p>
-            <p>Jika selisih kecepatan tembak <b>≤ 190 ms</b>, kedua peluru melesat bersamaan! Bila lintasannya bertemu persis di udara (radius 0.24m, atau 0.38m dengan <b>Peluru Berat</b>), terjadi <b>Bullet Clash</b>. Jika arahnya berbeda (tidak bertabrakan), kamera akan menyorot <b>Peluru 1/2 (lebih cepat ms)</b> terlebih dahulu sampai dampaknya terlihat, lalu beralih ke <b>Peluru 2/2 (susulan)</b>—bahkan jika penembak #2 tumbang duluan, pelurunya tetap melaju sebagai <b>Tembakan Terakhir</b> (bisa memicu <i>Double KO</i>)!</p>
-          </div>
-
-          <div class="bg-stone-900/80 p-3 rounded-2xl border border-amber-500/30">
-            <p class="font-extrabold text-amber-300 mb-1.5">💥 Dampak Bagian Tubuh (HP 100)</p>
-            <ul class="space-y-1 text-xs">
-              <li>🎯 <b>Kepala (70 DMG):</b> Debuff <b>Pusing</b> — kekeran goyang berat & layar buram di ronde berikutnya.</li>
-              <li>🛡️ <b>Dada / Badan (35 DMG):</b> Target stabil & konsisten tanpa debuff.</li>
-              <li>🤚 <b>Tangan Penembak (20 DMG):</b> Debuff <b>Tangan Gemetar</b> — refleks melambat +120ms & getaran bidikan di ronde berikutnya.</li>
-              <li>🦵 <b>Kaki / Lutut (25 DMG):</b> Debuff <b>Pincang</b> — lawan berlutut di ronde berikutnya (posisi hitbox turun).</li>
-            </ul>
-          </div>
-        </div>
-
-        <button id="btn-guide-ok" class="btn-western w-full py-3 rounded-2xl text-sm">MENGERTI, AYO DUEL!</button>
       </div>
     </div>
 

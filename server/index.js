@@ -12,7 +12,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 const PROJECT_ROOT = path.resolve(import.meta.dir, '..');
 
 const ALLOWED_STATIC_PREFIXES = ['/styles/', '/src/'];
-const ALLOWED_EXACT_FILES = new Set(['/', '/index.html']);
+const ALLOWED_EXACT_FILES = new Set(['/', '/index.html', '/guide.html']);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',

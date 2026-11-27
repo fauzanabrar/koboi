@@ -7,8 +7,7 @@ const SCREEN_IDS = [
   'screen-online',
   'screen-loadout',
   'screen-hud',
-  'screen-gameover',
-  'screen-guide'
+  'screen-gameover'
 ];
 
 export function showScreen(id) {
