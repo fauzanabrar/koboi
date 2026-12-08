@@ -7,7 +7,7 @@
     "start": "bun run server/index.js",
     "dev": "bun --watch server/index.js",
     "build:web": "node scripts/build-web.mjs",
-    "cap:sync": "bun run build:web && npx cap sync android"
+    "cap:sync": "node scripts/build-web.mjs && npx cap sync android"
   },
   "devDependencies": {
     "@capacitor/android": "^7.6.11",
