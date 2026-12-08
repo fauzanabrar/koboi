@@ -83,3 +83,7 @@ export const ENEMY_Z = -4.6;
 export const DRAW_TIMEOUT_MS = 2600;
 export const MAX_LOADOUT_ITEMS = 2;
 export const TOUCH_AIM_OFFSET_Y = 82;
+
+// Networking defaults
+export const LAN_SERVER_PORT = 3001;
+export const DEFAULT_ONLINE_SERVER_URL = '';

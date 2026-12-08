@@ -9,6 +9,7 @@ COPY index.html ./
 COPY guide.html ./
 COPY styles ./styles
 COPY src ./src
+COPY vendor ./vendor
 COPY server ./server
 
 ENV NODE_ENV=production

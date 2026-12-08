@@ -14,6 +14,7 @@ export const game = {
   stats: { bestMs: Infinity, clashes: 0 },
 
   timers: [],
+  roundTimeline: null,
   drawSignalTime: 0,
   hasFiredThisRound: false,
   holdingHolster: false,
@@ -49,6 +50,7 @@ export function createCombatantState(loadout) {
 export function clearRoundTimers() {
   game.timers.forEach((id) => clearTimeout(id));
   game.timers = [];
+  game.roundTimeline = null;
 }
 
 /** Registers a timeout tracked in `game.timers` so it can be cancelled cleanly. */

@@ -5,6 +5,7 @@
 const SCREEN_IDS = [
   'screen-menu',
   'screen-online',
+  'screen-lan',
   'screen-loadout',
   'screen-hud',
   'screen-gameover'

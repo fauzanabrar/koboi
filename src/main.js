@@ -14,9 +14,10 @@ import {
   beginRoundCountdown,
   resolveRoundDeterministic,
   startMatch,
-  submitPlayerShot
+  submitPlayerShot,
+  tickRoundTimeline
 } from './game/roundManager.js';
-import { initAimControls, isCrosshairActive, updateCrosshairAndRaycast } from './input/aimController.js';
+import { initAimControls, syncCrosshairFrame } from './input/aimController.js';
 import { initOnlineConnection, registerOnlineHandlers } from './network/onlineManager.js';
 import { bindUIEvents, returnToMainMenu } from './ui/eventBindings.js';
 
@@ -24,6 +25,8 @@ let lastFrameTime = 0;
 
 function animate(now = 0) {
   requestAnimationFrame(animate);
+  tickRoundTimeline();
+
   const realDt = Math.min(0.05, (now - lastFrameTime) / 1000 || 0.016);
   lastFrameTime = now;
   const elapsed = now * 0.001;
@@ -44,15 +47,8 @@ function animate(now = 0) {
       game.slowMo.stage === 'clash_flight');
   const simDt = isBulletSlowMo ? realDt * 0.22 : realDt;
 
-  // Keep dizzy/tremble crosshair swaying live while aiming
-  if (
-    game.phase === 'draw_active' &&
-    !game.hasFiredThisRound &&
-    (game.player?.debuffs.dizzy || game.player?.debuffs.tremble) &&
-    isCrosshairActive()
-  ) {
-    updateCrosshairAndRaycast(game.aimScreenX, game.aimScreenY, game.isTouchPointer);
-  }
+  // Coalesce crosshair 3D raycasts and dizzy/tremble sway to once per frame
+  syncCrosshairFrame();
 
   if (game.slowMo) {
     updateSlowMo(realDt);
@@ -66,7 +62,8 @@ function animate(now = 0) {
   world.renderer.render(world.scene, world.camera);
 }
 
-window.addEventListener('load', () => {
+function bootstrapApp() {
+  initOnlineConnection();
   initThreeScene();
   setupCameraOrbitControls();
   initAimControls(submitPlayerShot);
@@ -77,6 +74,11 @@ window.addEventListener('load', () => {
     onOpponentLeft: returnToMainMenu
   });
   bindUIEvents();
-  initOnlineConnection();
   requestAnimationFrame(animate);
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootstrapApp, { once: true });
+} else {
+  bootstrapApp();
+}

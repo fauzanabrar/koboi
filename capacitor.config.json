@@ -1,0 +1,12 @@
+{
+  "appId": "com.koboi.duelcepat",
+  "appName": "Duel Cepat 1v1",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

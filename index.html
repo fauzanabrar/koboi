@@ -5,14 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>DUEL CEPAT 1v1 — Low-Poly 3D Quick Draw</title>
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Three.js r128 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <!-- Google Fonts: Rye (Western Display) & Plus Jakarta Sans (Clean UI) -->
+  <!-- Compiled Offline Tailwind CSS -->
+  <link rel="stylesheet" href="./vendor/tailwind.css" />
+  <!-- Local Three.js r128 (works offline on LAN & Capacitor) -->
+  <script src="./vendor/three.min.js"></script>
+  <!-- Google Fonts: Rye (Western Display) & Plus Jakarta Sans (Clean UI) - non-blocking -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Rye&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Rye&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Rye&display=swap" rel="stylesheet" />
+  </noscript>
 
   <!-- Custom Styles -->
   <link rel="stylesheet" href="./styles/main.css" />
@@ -94,14 +97,17 @@
             <div class="h-px flex-1 bg-amber-500/30"></div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button id="btn-quick-match" class="btn-western w-full py-3 rounded-2xl text-sm flex items-center justify-center gap-1.5">
-              <span>⚡</span> QUICK MATCH (10d)
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-open-lan" class="btn-western w-full py-3 rounded-2xl text-sm flex items-center justify-center gap-1.5">
+              <span>📡</span> MAIN LAN
             </button>
             <button id="btn-open-online" class="btn-secondary w-full py-3 rounded-2xl text-sm flex items-center justify-center gap-1.5">
-              <span>🌐</span> KODE ROOM 1v1
+              <span>🌐</span> ONLINE
             </button>
           </div>
+          <button id="btn-quick-match" class="btn-secondary w-full py-2.5 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+            <span>⚡</span> QUICK MATCH ONLINE (10d)
+          </button>
 
           <a href="./guide.html" id="btn-open-guide" class="text-xs font-bold text-amber-300 hover:text-amber-200 underline underline-offset-4 py-1 block">
             📖 Cara Main Interaktif (Mudah Dipahami!)
@@ -127,6 +133,19 @@
           </div>
           <div id="online-uid-row" class="mt-1 text-[10px] text-amber-300/75 break-all hidden">
             Mode Koneksi: <span id="online-uid-text" class="font-semibold text-amber-100"></span>
+          </div>
+        </div>
+
+        <div id="online-server-config-row" class="hidden flex flex-col gap-1.5 rounded-2xl p-2.5 bg-stone-950/80 border border-amber-500/25">
+          <label for="input-online-server-url" class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+            URL Server Online (Coolify)
+          </label>
+          <div class="flex items-center gap-2">
+            <input id="input-online-server-url" type="url" placeholder="https://koboi.domainkamu.com"
+              class="min-w-0 flex-1 text-xs py-2 px-3 rounded-xl bg-stone-900 border border-amber-500/40 text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-300" />
+            <button id="btn-save-online-url" class="btn-secondary shrink-0 px-3 py-2 rounded-xl text-xs">
+              Simpan
+            </button>
           </div>
         </div>
 
@@ -175,6 +194,71 @@
           <p id="waiting-room-msg" class="text-sm text-amber-100 animate-pulse">Menunggu lawan bergabung...</p>
           <button id="btn-leave-room" class="btn-secondary w-full py-2.5 rounded-2xl text-xs mt-1">
             Batalkan & Keluar Room
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2B. LAN LOBBY MODAL (WI-FI / HOTSPOT) -->
+    <div id="screen-lan" class="pointer-events-auto hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div class="panel-wood w-full max-w-md rounded-3xl p-5 flex flex-col gap-3.5 my-auto">
+        <div class="flex items-center justify-between">
+          <h2 class="font-western text-xl text-amber-300">DUEL LAN 1v1</h2>
+          <button id="btn-close-lan" class="w-9 h-9 rounded-xl bg-stone-800 border border-amber-500/40 text-amber-200 font-bold">✕</button>
+        </div>
+
+        <div class="text-xs rounded-2xl p-3 bg-stone-900/80 border border-amber-500/30 text-amber-200 flex items-center justify-between gap-2">
+          <span id="lan-status-text">Siap mabar di Wi-Fi / Hotspot yang sama</span>
+          <span id="lan-ping-badge" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold border border-amber-500/40 bg-stone-900/80 text-amber-200 whitespace-nowrap">
+            📶 -- ms
+          </span>
+        </div>
+
+        <div id="lan-entry-panel" class="flex flex-col gap-3">
+          <button id="btn-lan-create" class="btn-western w-full py-3.5 rounded-2xl text-sm sm:text-base">
+            🏠 BUAT ROOM LAN (JADI HOST)
+          </button>
+
+          <div class="rounded-2xl p-3 bg-stone-950/75 border border-amber-500/25 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Room di Wi-Fi / Hotspot Ini</span>
+              <span id="lan-scan-hint" class="text-[10px] font-bold text-amber-200/80 animate-pulse">Memindai...</span>
+            </div>
+            <div id="lan-discovered-list" class="flex flex-col gap-2 max-h-40 overflow-y-auto">
+              <p class="text-xs text-amber-100/70">Belum ada room LAN terdeteksi.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5 pt-1 border-t border-amber-500/20">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300/80">Gabung Manual (Jika Hotspot memblokir scan)</span>
+            <div class="flex items-center gap-2">
+              <input id="input-lan-ip" type="text" placeholder="IP Host (192.168.x.x)"
+                class="min-w-0 flex-1 text-xs py-2.5 px-3 rounded-xl bg-stone-900 border border-amber-500/40 text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-300" />
+              <input id="input-lan-code" type="text" maxlength="4" placeholder="KODE"
+                class="w-20 uppercase tracking-widest text-center font-extrabold text-xs py-2.5 px-2 rounded-xl bg-stone-900 border border-amber-500/40 text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-300" />
+              <button id="btn-lan-join-manual" class="btn-secondary shrink-0 px-3.5 py-2.5 rounded-xl text-xs">
+                GABUNG
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="lan-waiting-panel" class="hidden flex flex-col items-center text-center gap-2.5 py-1">
+          <p class="text-xs uppercase tracking-widest text-amber-300 font-bold">Room LAN Aktif • Menunggu Lawan</p>
+          <div class="flex items-center gap-3">
+            <div id="lan-display-room-code" class="font-western text-3xl tracking-[0.2em] text-amber-300 bg-stone-950/90 px-5 py-2 rounded-2xl border-2 border-amber-400">
+              ----
+            </div>
+          </div>
+          <div class="text-xs text-amber-200/90">
+            Alamat Host: <span id="lan-host-ip-text" class="font-bold text-amber-100">--</span>
+          </div>
+          <div id="lan-qr-box" class="w-40 h-40 bg-white rounded-2xl p-2 flex items-center justify-center shadow-lg"></div>
+          <p class="text-[11px] text-amber-100/80 leading-snug">
+            HP Android lain akan mendeteksi otomatis, atau scan QR dari kamera / iPhone di Wi-Fi yang sama.
+          </p>
+          <button id="btn-lan-leave" class="btn-secondary w-full py-2.5 rounded-2xl text-xs mt-1">
+            Batalkan & Tutup Room LAN
           </button>
         </div>
       </div>

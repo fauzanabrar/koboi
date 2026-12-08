@@ -11,6 +11,19 @@ const smokeParticles = [];
 const shockwaves = [];
 const muzzleFlashes = [];
 
+let sharedSmokeGeo = null;
+let sharedSparkGeo = null;
+
+function getSharedSmokeGeo() {
+  if (!sharedSmokeGeo) sharedSmokeGeo = new THREE.DodecahedronGeometry(1, 0);
+  return sharedSmokeGeo;
+}
+
+function getSharedSparkGeo() {
+  if (!sharedSparkGeo) sharedSparkGeo = new THREE.OctahedronGeometry(0.08, 0);
+  return sharedSparkGeo;
+}
+
 /** Removes all active bullet meshes from the scene. */
 export function clearActiveBullets() {
   activeBullets.forEach((b) => {
@@ -65,7 +78,7 @@ export function spawnFloatingImpactText(worldPos, text, colorHex = '#fde047') {
 }
 
 export function spawnSmokePuff(pos, count = 6, baseRadius = 0.14) {
-  const geo = new THREE.DodecahedronGeometry(baseRadius, 0);
+  const geo = getSharedSmokeGeo();
   for (let i = 0; i < count; i++) {
     const mat = new THREE.MeshBasicMaterial({
       color: 0xe7e5e4,
@@ -73,6 +86,7 @@ export function spawnSmokePuff(pos, count = 6, baseRadius = 0.14) {
       opacity: 0.55
     });
     const mesh = new THREE.Mesh(geo, mat);
+    mesh.scale.setScalar(baseRadius);
     mesh.position.copy(pos).add(
       new THREE.Vector3(
         (Math.random() - 0.5) * 0.12,
@@ -83,6 +97,7 @@ export function spawnSmokePuff(pos, count = 6, baseRadius = 0.14) {
     world.scene.add(mesh);
     smokeParticles.push({
       mesh,
+      baseScale: baseRadius,
       vel: new THREE.Vector3(
         (Math.random() - 0.5) * 0.6,
         0.55 + Math.random() * 0.7,
@@ -95,7 +110,7 @@ export function spawnSmokePuff(pos, count = 6, baseRadius = 0.14) {
 }
 
 export function spawnBurstParticles(pos, colorHex, count = 18, speed = 4.2) {
-  const geo = new THREE.OctahedronGeometry(0.08, 0);
+  const geo = getSharedSparkGeo();
   const mat = new THREE.MeshBasicMaterial({ color: colorHex });
   for (let i = 0; i < count; i++) {
     const mesh = new THREE.Mesh(geo, mat);
@@ -277,7 +292,7 @@ export function updateWorldEffects(dt, realDt) {
     s.life -= realDt;
     s.mesh.position.addScaledVector(s.vel, dt);
     const progress = 1 - Math.max(0, s.life / s.maxLife);
-    s.mesh.scale.setScalar(1 + progress * 2.2);
+    s.mesh.scale.setScalar((1 + progress * 2.2) * (s.baseScale || 1));
     s.mesh.material.opacity = Math.max(0, (1 - progress) * 0.5);
     if (s.life <= 0) {
       world.scene.remove(s.mesh);

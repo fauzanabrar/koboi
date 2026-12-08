@@ -160,8 +160,8 @@ export function buildDeterministicRoundPlan({
   const pEff = getEffectiveReactionMs(pAction, playerState);
   const eEff = getEffectiveReactionMs(eAction, enemyState);
 
-  let pFires = !pAction.falseStart;
-  let eFires = !eAction.falseStart;
+  let pFires = !pAction.falseStart && !pAction.tooSlowCutoff;
+  let eFires = !eAction.falseStart && !eAction.tooSlowCutoff;
 
   if (pFires && eFires && Math.abs(pEff - eEff) > SIMULTANEOUS_WINDOW_MS) {
     if (pEff < eEff) eFires = false;
@@ -275,6 +275,7 @@ export function buildDeterministicRoundPlan({
     accent: 'amber',
     fires: pFires,
     falseStart: pAction.falseStart,
+    tooSlowCutoff: Boolean(pAction.tooSlowCutoff),
     effMs: pEff,
     heavy: pHeavy,
     mult: pMult,
@@ -294,6 +295,7 @@ export function buildDeterministicRoundPlan({
     accent: 'red',
     fires: eFires,
     falseStart: eAction.falseStart,
+    tooSlowCutoff: Boolean(eAction.tooSlowCutoff),
     effMs: eEff,
     heavy: eHeavy,
     mult: eMult,

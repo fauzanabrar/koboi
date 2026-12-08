@@ -20,13 +20,13 @@ body {
   height: 100%;
   overflow: hidden;
   background: #1c120d;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   color: #fef3c7;
   touch-action: none;
 }
 
 .font-western {
-  font-family: 'Rye', serif;
+  font-family: 'Rye', Georgia, serif;
   letter-spacing: 0.04em;
 }
 
@@ -170,6 +170,8 @@ body.slowmo-active .letterbox {
 /* Crosshair / Reticle */
 #crosshair {
   position: fixed;
+  left: 0;
+  top: 0;
   width: 68px;
   height: 68px;
   margin-left: -34px;
@@ -177,6 +179,7 @@ body.slowmo-active .letterbox {
   pointer-events: none;
   z-index: 35;
   display: none;
+  will-change: transform;
   transform: translate3d(0, 0, 0);
 }
 

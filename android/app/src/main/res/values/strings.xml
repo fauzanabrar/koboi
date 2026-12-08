@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Duel Cepat 1v1</string>
+    <string name="title_activity_main">Duel Cepat 1v1</string>
+    <string name="package_name">com.koboi.duelcepat</string>
+    <string name="custom_url_scheme">com.koboi.duelcepat</string>
+</resources>

@@ -14,18 +14,25 @@ import { hideCrosshair } from '../input/aimController.js';
 import {
   cancelQuickMatch,
   cleanupOnlineListener,
+  createLanRoomFlow,
   createOnlineRoom,
+  getSavedOnlineServerUrl,
+  joinLanRoomTarget,
   joinOnlineRoom,
+  prepareOnlineLobbyConnection,
   requestOnlineRematch,
+  saveOnlineServerUrl,
   startQuickMatch,
   uploadOnlineLoadout
 } from '../network/onlineManager.js';
+import { isNativeCapacitor, startLanScan, stopLanScan } from '../network/lanBridge.js';
 import { showScreen, showToast } from './dom.js';
 import { setSlowMoBadge } from './hud.js';
 import { renderLoadoutUI } from './loadoutUi.js';
 
 export function returnToMainMenu() {
   clearRoundTimers();
+  stopLanScan();
   cleanupOnlineListener();
   clearTransientVfx();
   game.slowMo = null;
@@ -151,8 +158,23 @@ export function bindUIEvents() {
   });
 
   // Online lobby modal
+  const onlineConfigRow = document.getElementById('online-server-config-row');
+  const onlineUrlInput = document.getElementById('input-online-server-url');
+  if (onlineConfigRow && isNativeCapacitor()) {
+    onlineConfigRow.classList.remove('hidden');
+    if (onlineUrlInput) onlineUrlInput.value = getSavedOnlineServerUrl();
+  }
+
+  document.getElementById('btn-save-online-url')?.addEventListener('click', () => {
+    sfx.unlock();
+    if (saveOnlineServerUrl(onlineUrlInput?.value || '')) {
+      showToast('URL Server Online disimpan!');
+    }
+  });
+
   document.getElementById('btn-open-online').addEventListener('click', () => {
     sfx.unlock();
+    prepareOnlineLobbyConnection();
     document.getElementById('online-entry-panel').classList.remove('hidden');
     document.getElementById('online-waiting-panel').classList.add('hidden');
     document.getElementById('online-quickmatch-panel').classList.add('hidden');
@@ -161,6 +183,92 @@ export function bindUIEvents() {
   document.getElementById('btn-close-online').addEventListener('click', () => {
     cleanupOnlineListener();
     showScreen('screen-menu');
+  });
+
+  // LAN lobby modal (Wi-Fi / Hotspot)
+  function renderDiscoveredLanRooms(rooms) {
+    const listEl = document.getElementById('lan-discovered-list');
+    if (!listEl) return;
+    if (!rooms.length) {
+      listEl.innerHTML = '<p class="text-xs text-amber-100/70">Belum ada room LAN terdeteksi. Pastikan di Wi-Fi / Hotspot yang sama.</p>';
+      return;
+    }
+
+    listEl.innerHTML = '';
+    rooms.forEach((room) => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-stone-900/90 border border-amber-500/35';
+
+      const info = document.createElement('div');
+      info.className = 'min-w-0 text-left';
+      const title = document.createElement('div');
+      title.className = 'text-xs font-extrabold text-amber-200 truncate';
+      title.textContent = `🤠 Room ${room.roomCode} • ${room.hostName}`;
+      const sub = document.createElement('div');
+      sub.className = 'text-[10px] text-amber-300/75 truncate';
+      sub.textContent = `${room.ip}:${room.port}`;
+      info.append(title, sub);
+
+      const joinBtn = document.createElement('button');
+      joinBtn.type = 'button';
+      joinBtn.className = 'btn-western shrink-0 px-3.5 py-2 rounded-xl text-xs';
+      joinBtn.textContent = 'GABUNG';
+      joinBtn.addEventListener('click', () => {
+        sfx.unlock();
+        sfx.playTick(620);
+        joinLanRoomTarget(room.ip, room.roomCode, room.port);
+      });
+
+      row.append(info, joinBtn);
+      listEl.appendChild(row);
+    });
+  }
+
+  document.getElementById('btn-open-lan').addEventListener('click', async () => {
+    sfx.unlock();
+    document.getElementById('lan-entry-panel').classList.remove('hidden');
+    document.getElementById('lan-waiting-panel').classList.add('hidden');
+    showScreen('screen-lan');
+
+    const scanHint = document.getElementById('lan-scan-hint');
+    if (isNativeCapacitor()) {
+      if (scanHint) scanHint.textContent = 'Memindai otomatis...';
+      await startLanScan(renderDiscoveredLanRooms);
+    } else {
+      if (scanHint) scanHint.textContent = 'Mode Browser';
+      const listEl = document.getElementById('lan-discovered-list');
+      if (listEl) {
+        listEl.innerHTML = '<p class="text-xs text-amber-100/75">Di browser, tekan <b>Buat Room LAN</b> dari laptop/server untuk tampilkan QR, atau isi IP Host di bawah.</p>';
+      }
+    }
+  });
+
+  document.getElementById('btn-close-lan').addEventListener('click', async () => {
+    await stopLanScan();
+    cleanupOnlineListener();
+    showScreen('screen-menu');
+  });
+
+  document.getElementById('btn-lan-create').addEventListener('click', () => {
+    sfx.unlock();
+    sfx.playTick(620);
+    createLanRoomFlow();
+  });
+
+  document.getElementById('btn-lan-join-manual').addEventListener('click', () => {
+    sfx.unlock();
+    const ip = document.getElementById('input-lan-ip').value;
+    const code = document.getElementById('input-lan-code').value;
+    joinLanRoomTarget(ip, code);
+  });
+
+  document.getElementById('btn-lan-leave').addEventListener('click', async () => {
+    cleanupOnlineListener();
+    document.getElementById('lan-entry-panel').classList.remove('hidden');
+    document.getElementById('lan-waiting-panel').classList.add('hidden');
+    if (isNativeCapacitor()) {
+      await startLanScan(renderDiscoveredLanRooms);
+    }
   });
   document.getElementById('btn-create-room').addEventListener('click', () => {
     sfx.unlock();

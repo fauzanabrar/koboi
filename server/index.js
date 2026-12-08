@@ -3,20 +3,22 @@
  * Serves the static frontend AND handles low-latency WebSocket multiplayer on the same port,
  * ideal for Oracle Cloud + Coolify (Traefik/Caddy reverse proxy over HTTPS/WSS).
  */
+import os from 'node:os';
 import path from 'node:path';
 import { RoomManager } from './roomManager.js';
-import { parseClientMessage, sendJson } from './protocol.js';
+import { dispatchRoomMessage, parseClientMessage, sendJson } from './protocol.js';
 
 const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.HOST || '0.0.0.0';
 const PROJECT_ROOT = path.resolve(import.meta.dir, '..');
 
-const ALLOWED_STATIC_PREFIXES = ['/styles/', '/src/'];
+const ALLOWED_STATIC_PREFIXES = ['/styles/', '/src/', '/vendor/'];
 const ALLOWED_EXACT_FILES = new Set(['/', '/index.html', '/guide.html']);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
@@ -26,6 +28,19 @@ const MIME_TYPES = {
 
 const roomManager = new RoomManager();
 const activeSockets = new Set();
+
+function getLanIpv4List() {
+  const ips = [];
+  const ifaces = os.networkInterfaces();
+  for (const entries of Object.values(ifaces)) {
+    for (const entry of entries || []) {
+      if (entry.family === 'IPv4' && !entry.internal) {
+        ips.push(entry.address);
+      }
+    }
+  }
+  return ips;
+}
 
 function resolveSafeStaticFile(pathname) {
   const cleanPath = pathname === '/' ? '/index.html' : pathname;
@@ -59,6 +74,15 @@ const server = Bun.serve({
       });
     }
 
+    if (url.pathname === '/api/lan-info') {
+      const ips = getLanIpv4List();
+      return Response.json({
+        port: server.port,
+        ips,
+        primaryIp: ips[0] || ''
+      });
+    }
+
     // 2. WebSocket upgrade endpoint (same-origin /ws works over both Wi-Fi & Cellular WSS)
     if (url.pathname === '/ws') {
       const upgraded = bunServer.upgrade(req, {
@@ -85,10 +109,22 @@ const server = Bun.serve({
     }
 
     const ext = path.extname(filePath).toLowerCase();
+    const etag = `"${file.size}-${file.lastModified}"`;
+    if (req.headers.get('if-none-match') === etag) {
+      return new Response(null, {
+        status: 304,
+        headers: {
+          ETag: etag,
+          'Cache-Control': 'no-cache'
+        }
+      });
+    }
+
     return new Response(file, {
       headers: {
         'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-        'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300'
+        ETag: etag,
+        'Cache-Control': 'no-cache'
       }
     });
   },
@@ -108,46 +144,7 @@ const server = Bun.serve({
     message(ws, raw) {
       ws.data.lastPongAt = Date.now();
       const msg = parseClientMessage(typeof raw === 'string' ? raw : new TextDecoder().decode(raw));
-      if (!msg) return;
-
-      switch (msg.type) {
-        case 'ping':
-          sendJson(ws, 'pong', { t: msg.t, serverTime: Date.now() });
-          break;
-        case 'create_room':
-          roomManager.createRoom(ws);
-          break;
-        case 'join_room':
-          roomManager.joinRoom(ws, msg.roomCode);
-          break;
-        case 'rejoin_room':
-          roomManager.rejoinRoom(ws, msg.roomCode, msg.token);
-          break;
-        case 'leave_room':
-          roomManager.cancelQuickMatch(ws);
-          roomManager.leaveRoom(ws, true);
-          break;
-        case 'join_quick_match':
-          roomManager.joinQuickMatch(ws);
-          break;
-        case 'cancel_quick_match':
-          roomManager.cancelQuickMatch(ws);
-          break;
-        case 'submit_loadout':
-          roomManager.submitLoadout(ws, msg.loadout);
-          break;
-        case 'submit_shot':
-          roomManager.submitShot(ws, msg.shot);
-          break;
-        case 'next_round_ready':
-          roomManager.signalNextRound(ws, msg.round);
-          break;
-        case 'rematch_ready':
-          roomManager.requestRematch(ws);
-          break;
-        default:
-          break;
-      }
+      dispatchRoomMessage(roomManager, ws, msg);
     },
 
     pong(ws) {

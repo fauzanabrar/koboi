@@ -14,6 +14,7 @@ const aimRaycaster = new THREE.Raycaster();
 const enemyZPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -ENEMY_Z);
 
 let submitShotCallback = null;
+let aimDirty = false;
 
 function getCrosshairElements() {
   return {
@@ -36,6 +37,7 @@ export function showCrosshair() {
 }
 
 export function hideCrosshair() {
+  aimDirty = false;
   getCrosshairElements().crosshairEl.classList.remove('active');
 }
 
@@ -68,10 +70,10 @@ function getAimPositionWithModifiers(clientX, clientY, isTouch) {
 }
 
 export function updateCrosshairAndRaycast(clientX, clientY, isTouch) {
+  aimDirty = false;
   const { crosshairEl, crosshairRing, crosshairLabel } = getCrosshairElements();
   const pos = getAimPositionWithModifiers(clientX, clientY, isTouch);
-  crosshairEl.style.left = `${pos.x}px`;
-  crosshairEl.style.top = `${pos.y}px`;
+  crosshairEl.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
 
   world.enemyChar.root.updateMatrixWorld(true);
 
@@ -102,6 +104,14 @@ export function updateCrosshairAndRaycast(clientX, clientY, isTouch) {
     crosshairRing.setAttribute('stroke', '#facc15');
     crosshairLabel.textContent = 'MELESET';
     crosshairLabel.style.color = '#fde68a';
+  }
+}
+
+/** Runs coalesced 3D raycast once per animation frame during active aiming. */
+export function syncCrosshairFrame() {
+  if (game.phase !== 'draw_active' || game.hasFiredThisRound || !isCrosshairActive()) return;
+  if (aimDirty || game.player?.debuffs.dizzy || game.player?.debuffs.tremble) {
+    updateCrosshairAndRaycast(game.aimScreenX, game.aimScreenY, game.isTouchPointer);
   }
 }
 
@@ -162,20 +172,24 @@ export function initAimControls(onSubmitShot) {
     }
   });
 
+  function queueCrosshairMove(clientX, clientY, isTouch) {
+    game.aimScreenX = clientX;
+    game.aimScreenY = clientY;
+    game.isTouchPointer = isTouch;
+    const { crosshairEl } = getCrosshairElements();
+    const pos = getAimPositionWithModifiers(clientX, clientY, isTouch);
+    crosshairEl.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
+    aimDirty = true;
+    showCrosshair();
+  }
+
   window.addEventListener('pointermove', (e) => {
     if (game.phase !== 'draw_active' || game.hasFiredThisRound) return;
 
     if (game.holdingHolster && e.pointerId === game.activePointerId) {
-      game.aimScreenX = e.clientX;
-      game.aimScreenY = e.clientY;
-      updateCrosshairAndRaycast(e.clientX, e.clientY, game.isTouchPointer);
-      showCrosshair();
+      queueCrosshairMove(e.clientX, e.clientY, game.isTouchPointer);
     } else if (e.pointerType === 'mouse' && !game.holdingHolster) {
-      game.aimScreenX = e.clientX;
-      game.aimScreenY = e.clientY;
-      game.isTouchPointer = false;
-      updateCrosshairAndRaycast(e.clientX, e.clientY, false);
-      showCrosshair();
+      queueCrosshairMove(e.clientX, e.clientY, false);
     }
   });
 
@@ -192,6 +206,14 @@ export function initAimControls(onSubmitShot) {
     } else if (game.phase === 'draw_active') {
       fireCurrentAim(e.clientX, e.clientY, game.isTouchPointer);
     }
+  });
+
+  window.addEventListener('pointercancel', (e) => {
+    if (!game.holdingHolster || e.pointerId !== game.activePointerId) return;
+    game.holdingHolster = false;
+    game.activePointerId = null;
+    aimDirty = false;
+    holsterBtn.classList.remove('holding');
   });
 
   canvas.addEventListener('pointerdown', (e) => {

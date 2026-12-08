@@ -13,7 +13,7 @@ import { triggerScreenFlash } from '../scene/vfx.js';
 import { buildDeterministicRoundPlan } from './combatRules.js';
 import { generateBotShot } from './botAi.js';
 import { startQuickDrawAndSlowMo } from './slowMoDirector.js';
-import { onlineState, signalOnlineNextRound, uploadOnlineAction } from '../network/onlineManager.js';
+import { getServerNowMs, onlineState, signalOnlineNextRound, uploadOnlineAction } from '../network/onlineManager.js';
 import {
   hideCrosshair,
   resetHolsterVisual,
@@ -63,7 +63,7 @@ export function startMatch(playerLoadout, enemyLoadout) {
   }
 }
 
-export function beginRoundCountdown(randomWaitMs) {
+export function beginRoundCountdown(timingOrWaitMs) {
   clearRoundTimers();
   game.phase = 'countdown';
   game.hasFiredThisRound = false;
@@ -84,31 +84,80 @@ export function beginRoundCountdown(randomWaitMs) {
   hideCrosshair();
   camState.mode = 'duel';
 
-  setCenterBanner('3', getEnemyVisibleArmorTip() || 'Tahan sarung pistol sekarang!');
-  sfx.playTick(400);
+  const isTimingObj = timingOrWaitMs && typeof timingOrWaitMs === 'object';
+  const randomWaitMs = isTimingObj ? Number(timingOrWaitMs.roundDelayMs || 900) : Number(timingOrWaitMs || 900);
+  const useServerClock = Boolean(isTimingObj && typeof timingOrWaitMs.drawAt === 'number');
+  const startAt = useServerClock
+    ? Number(timingOrWaitMs.countdownStartAt || timingOrWaitMs.drawAt - 2800 - randomWaitMs)
+    : performance.now();
+  const drawAt = useServerClock ? Number(timingOrWaitMs.drawAt) : startAt + 2800 + randomWaitMs;
 
-  schedule(() => {
-    if (game.phase !== 'countdown') return;
-    setCenterBanner('2', 'Tetap tahan... jangan lepas dulu!');
-    sfx.playTick(480);
-  }, 950);
+  game.roundTimeline = {
+    useServerClock,
+    startAt,
+    drawAt,
+    stage: 0
+  };
 
-  schedule(() => {
-    if (game.phase !== 'countdown') return;
-    setCenterBanner('1', 'Bersiap...');
-    sfx.playTick(560);
-  }, 1900);
+  setCenterBanner('BERSIAP', getEnemyVisibleArmorTip() || 'Tahan sarung pistol sekarang!');
+  tickRoundTimeline();
 
-  schedule(() => {
-    if (game.phase !== 'countdown') return;
+  // Backup timer in case animation frames are briefly throttled
+  const now = useServerClock ? getServerNowMs() : performance.now();
+  const msToDraw = Math.max(0, Math.round(drawAt - now));
+  schedule(() => tickRoundTimeline(), msToDraw + 20);
+}
+
+/** Advances the countdown and fires TEMBAK! at the synchronized round deadline. */
+export function tickRoundTimeline() {
+  const tl = game.roundTimeline;
+  if (!tl) return;
+  if (game.phase !== 'countdown' && game.phase !== 'wait_signal') {
+    game.roundTimeline = null;
+    return;
+  }
+
+  const now = tl.useServerClock ? getServerNowMs() : performance.now();
+
+  if (now >= tl.drawAt) {
+    game.roundTimeline = null;
     game.phase = 'wait_signal';
-    setCenterBanner('...', 'Tunggu sinyal TEMBAK!', 'text-orange-300');
-  }, 2800);
-
-  schedule(() => {
-    if (game.phase !== 'wait_signal') return;
     triggerDrawSignal();
-  }, 2800 + randomWaitMs);
+    return;
+  }
+
+  if (now >= tl.startAt + 2800) {
+    if (tl.stage < 4) {
+      tl.stage = 4;
+      game.phase = 'wait_signal';
+      setCenterBanner('...', 'Tunggu sinyal TEMBAK!', 'text-orange-300');
+    }
+    return;
+  }
+
+  if (now >= tl.startAt + 1900) {
+    if (tl.stage < 3) {
+      tl.stage = 3;
+      setCenterBanner('1', 'Bersiap...');
+      sfx.playTick(560);
+    }
+    return;
+  }
+
+  if (now >= tl.startAt + 950) {
+    if (tl.stage < 2) {
+      tl.stage = 2;
+      setCenterBanner('2', 'Tetap tahan... jangan lepas dulu!');
+      sfx.playTick(480);
+    }
+    return;
+  }
+
+  if (now >= tl.startAt && tl.stage < 1) {
+    tl.stage = 1;
+    setCenterBanner('3', getEnemyVisibleArmorTip() || 'Tahan sarung pistol sekarang!');
+    sfx.playTick(400);
+  }
 }
 
 function triggerDrawSignal() {
@@ -137,7 +186,8 @@ function triggerDrawSignal() {
         reactionMs: DRAW_TIMEOUT_MS,
         preferredZone: 'miss',
         aimPoint: new THREE.Vector3(1.8, 1.2, ENEMY_Z),
-        falseStart: false
+        falseStart: false,
+        timedOut: true
       });
     }
   }, DRAW_TIMEOUT_MS);
@@ -170,13 +220,29 @@ export async function submitPlayerShot(shot) {
     const botShot = generateBotShot(game.difficulty, game.player, game.enemy, world.playerChar);
     resolveRoundDeterministic(normalizedShot, botShot);
   } else {
+    game.roundTimeline = null;
     game.phase = 'resolving';
-    setCenterBanner('MENUNGGU...', 'Menyinkronkan tembakan lawan...', 'text-amber-300');
+    if (shot.falseStart) {
+      setCenterBanner('FALSE START!', 'Pistolmu macet! Menunggu lawan...', 'text-red-400');
+    } else if (shot.timedOut) {
+      setCenterBanner('WAKTU HABIS!', 'Menunggu tembakan lawan...', 'text-amber-300');
+    } else {
+      sfx.playTick(760);
+      setCenterBanner(`${shot.reactionMs} ms`, 'Tembakan terkunci! Menunggu lawan...', 'text-amber-300');
+    }
     await uploadOnlineAction(normalizedShot);
   }
 }
 
 export function resolveRoundDeterministic(pAction, eAction) {
+  clearRoundTimers();
+  game.hasFiredThisRound = true;
+  game.holdingHolster = false;
+  game.activePointerId = null;
+  hideCrosshair();
+  resetHolsterVisual();
+  document.getElementById('holster-zone').classList.add('hidden');
+
   game.phase = 'slowmo';
   setCenterBanner(null);
 
@@ -190,7 +256,7 @@ export function resolveRoundDeterministic(pAction, eAction) {
     isGuestTieBreaker: game.mode === 'online' && onlineState.role === 'guest'
   });
 
-  if (!pAction.falseStart && plan.pShot.effMs < game.stats.bestMs) {
+  if (!pAction.falseStart && !pAction.tooSlowCutoff && plan.pShot.effMs < game.stats.bestMs) {
     game.stats.bestMs = plan.pShot.effMs;
   }
   if (plan.isClash) {
@@ -237,7 +303,7 @@ function finishRoundSummary(seq) {
     hitEl.className = `text-[11px] font-bold mt-0.5 ${isPlayer ? 'text-amber-200' : 'text-red-200'}`;
 
     lblEl.textContent = `${isFaster ? '1. LEBIH CEPAT' : '2. SUSULAN'} • ${s.shooterLabel}`;
-    msEl.textContent = s.falseStart ? 'MACET' : `${s.effMs} ms`;
+    msEl.textContent = s.falseStart ? 'MACET' : s.tooSlowCutoff ? 'TERLAMBAT' : `${s.effMs} ms`;
     hitEl.textContent = s.fires ? `${PART_LABELS[s.verified.hitPart]} (-${s.hitResult.dmg} HP)` : s.hitResult.note;
   };
 
@@ -256,7 +322,7 @@ function finishRoundSummary(seq) {
   document.getElementById('summary-detail').textContent = details.join(' • ') || 'Bersiap untuk ronde berikutnya!';
 
   if (pDead || eDead) {
-    schedule(() => showGameOver(), 2300);
+    schedule(() => showGameOver(), 2000);
     return;
   }
 
@@ -268,7 +334,7 @@ function finishRoundSummary(seq) {
     } else {
       signalOnlineNextRound();
     }
-  }, 2800);
+  }, 2100);
 }
 
 function showGameOver() {
